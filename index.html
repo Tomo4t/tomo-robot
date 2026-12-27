@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tomo robot</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b1530;--bg:#ffc65c;--soft:#fff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Fredoka,ui-rounded,system-ui,sans-serif;overflow:hidden;transition:background .25s}
+body[data-mood=asleep]{--bg:#b9a7e8}
+body[data-mood=saving]{--bg:#ffc65c}
+body[data-mood=following]{--bg:#74dd98}
+body[data-mood=searching]{--bg:#86bdff}
+body[data-mood=waiting]{--bg:#9db4d6}
+body[data-mood=stopped]{--bg:#ff8d7d}
+#app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:10px;padding:10px 16px 14px;max-width:1100px;margin:auto}
+#face{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
+#face .lid{fill:var(--bg);transition:transform .16s ease-out,fill .25s;transform:translateY(-190px)}
+#face .pupil{transition:transform .09s linear}
+#face .line{fill:none;stroke:var(--ink);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+#face .mouth,#face .brow,#face .z{display:none}
+[data-mood=asleep] #face .lid{transform:translateY(0)}
+[data-mood=asleep] :is(.m-sleep,.z),[data-mood=saving] .m-small,[data-mood=following] .m-smile,[data-mood=searching] .m-small,[data-mood=waiting] :is(.m-sad,.b-sad),[data-mood=stopped] :is(.m-flat,.b-flat){display:block!important}
+[data-mood=searching] #face .lid,[data-mood=waiting] #face .lid{transform:translateY(-128px)}
+[data-mood=stopped] #face .lid{transform:translateY(-138px)}
+.blink #face .lid{transform:translateY(0)!important;transition-duration:.07s}
+.lash{opacity:0}[data-mood=asleep] .lash{opacity:1}
+[data-mood=searching] .pupil{animation:scan 2.6s ease-in-out infinite}
+@keyframes scan{0%,100%{transform:translate(-24px,0)}50%{transform:translate(24px,0)}}
+@media(prefers-reduced-motion:reduce){body,#face *{transition:none!important}[data-mood=searching] .pupil{animation:none}}
+#say{text-align:center;min-height:86px}
+h1{margin:0;font-size:clamp(34px,9.5vw,64px);font-weight:700;line-height:1.02;text-wrap:balance}
+#why{margin:4px 0 0;text-wrap:balance}
+button{font:600 18px/1.15 Fredoka,ui-rounded,system-ui,sans-serif;min-height:50px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:disabled{opacity:.6}
+#keys{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dark{background:var(--ink);color:#fff}
+#stop{min-height:92px;font-size:36px;font-weight:700;background:#d6202c;color:#fff;border-width:4px}
+#stop.go{background:#0f7a3d}
+#start{min-height:76px;font-size:26px}
+@media(orientation:landscape) and (max-height:560px){#app{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:18px}#face{grid-row:1/3}#say{align-self:center}h1{font-size:34px}}
+#panel{position:fixed;inset:0;background:#fff;overflow:auto;padding:16px;z-index:2}
+#panel>div{max-width:620px;margin:auto;display:grid;gap:14px}
+#panel h2{margin:0;font-size:26px;line-height:1.1}
+#panel h3{margin:6px 0 0;font-size:19px}
+#panel p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#view{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:16px;background:var(--ink)}
+.wheel{display:grid;grid-template-columns:104px minmax(0,1fr) 64px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.bar{height:22px;border-radius:8px;background:#ece8f6;position:relative;overflow:hidden}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--ink)}
+.bar i{position:absolute;top:0;bottom:0;background:#0f7a3d}
+.bar i.back{background:#d6202c}
+.wheel b{text-align:right}
+label{display:flex;align-items:center;gap:12px;min-height:44px}
+input[type=checkbox]{width:28px;height:28px;accent-color:var(--ink);flex:none}
+select{font:600 17px Fredoka,ui-rounded,system-ui,sans-serif;min-height:46px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:0 10px}
+.note{font-size:15px;color:#4a4463}
+</style>
+</head>
+<body data-mood="asleep">
+<div id="app">
+  <svg id="face" viewBox="0 0 440 330" role="img" aria-label="Tomo's face. Tap it to wake Tomo." preserveAspectRatio="xMidYMid meet">
+    <defs><clipPath id="cl"><ellipse cx="128" cy="150" rx="72" ry="86"/></clipPath><clipPath id="cr"><ellipse cx="312" cy="150" rx="72" ry="86"/></clipPath><clipPath id="dl"><ellipse cx="128" cy="150" rx="75" ry="89"/></clipPath><clipPath id="dr"><ellipse cx="312" cy="150" rx="75" ry="89"/></clipPath></defs>
+    <path class="line" d="M220 52C214 34 222 22 236 12" /><circle cx="243" cy="10" r="10" fill="#1b1530"/>
+    <ellipse cx="42" cy="236" rx="26" ry="15" fill="#ff5f7e" opacity=".55"/><ellipse cx="398" cy="236" rx="26" ry="15" fill="#ff5f7e" opacity=".55"/>
+    <ellipse cx="128" cy="150" rx="72" ry="86" fill="#fff"/><g clip-path="url(#cl)"><g class="pupil"><ellipse cx="128" cy="156" rx="41" ry="50" fill="#1b1530"/><circle cx="112" cy="136" r="15" fill="#fff"/><circle cx="143" cy="178" r="7" fill="#fff"/></g></g><g clip-path="url(#dl)"><rect class="lid" x="46" y="56" width="170" height="190"/></g>
+    <ellipse cx="312" cy="150" rx="72" ry="86" fill="#fff"/><g clip-path="url(#cr)"><g class="pupil"><ellipse cx="312" cy="156" rx="41" ry="50" fill="#1b1530"/><circle cx="296" cy="136" r="15" fill="#fff"/><circle cx="327" cy="178" r="7" fill="#fff"/></g></g><g clip-path="url(#dr)"><rect class="lid" x="228" y="56" width="170" height="190"/></g>
+    <g class="lash"><path class="line" d="M70 176Q128 218 186 176"/><path class="line" d="M254 176Q312 218 370 176"/></g>
+    <g class="brow b-sad"><path class="line" d="M74 66L148 42"/><path class="line" d="M366 66L292 42"/></g>
+    <g class="brow b-flat"><path class="line" d="M74 48H168"/><path class="line" d="M272 48H366"/></g>
+    <path class="mouth m-smile" d="M168 250H272C270 296 244 314 220 314S170 296 168 250Z" fill="#1b1530"/><path class="mouth m-smile" d="M190 298Q220 274 250 298Q236 312 220 312T190 298Z" fill="#ff5f7e"/>
+    <ellipse class="mouth m-small" cx="220" cy="276" rx="17" ry="20" fill="#1b1530"/>
+    <path class="mouth m-sad line" d="M182 296Q220 258 258 296"/>
+    <path class="mouth m-flat line" d="M178 280H262"/>
+    <path class="mouth m-sleep line" d="M198 274Q220 290 242 274"/>
+    <g class="z" fill="#1b1530" font-family="Fredoka,sans-serif" font-weight="700"><text x="334" y="52" font-size="34">z</text><text x="362" y="34" font-size="46">Z</text></g>
+  </svg>
+  <div id="say" aria-live="polite"><h1 id="word">Hi</h1><p id="why">Turn on Tomo’s eyes to begin.</p></div>
+  <div id="keys">
+    <button id="start" class="dark">Turn on Tomo’s eyes</button>
+    <div class="two" id="live" hidden><button id="wake">Follow me</button><button id="more">See what it sees</button></div>
+    <button id="stop" hidden>STOP</button>
+  </div>
+</div>
+<section id="panel" hidden aria-label="What Tomo sees">
+  <div>
+    <div class="top"><h2>What Tomo sees</h2><button id="less">Back to the face</button></div>
+    <canvas id="view" width="480" height="640"></canvas>
+    <p id="facts"></p>
+    <h3>What the wheels do</h3>
+    <div class="wheel"><span>Left wheels</span><div class="bar"><i id="bl"></i></div><b id="nl">0</b></div>
+    <div class="wheel"><span>Right wheels</span><div class="bar"><i id="br"></i></div><b id="nr">0</b></div>
+    <p class="note">100 is the most the page can ask for. The robot’s own board stops at 80 percent power.</p>
+    <h3>Settings</h3>
+    <button id="here">Stop at this distance from me</button>
+    <label><input type="checkbox" id="turnonly">Only turn to me, don’t drive</label>
+    <label id="boxrow"><input type="checkbox" id="box">Pretend something is close in front</label>
+    <label for="strict">How sure it must be that it’s you
+      <select id="strict"><option value="0.75">Less sure</option><option value="0.85" selected>Normal</option><option value="0.91">Very sure</option></select></label>
+    <button id="off">Turn off the camera</button>
+    <h3>The robot</h3>
+    <p id="btinfo"></p>
+    <button id="bt" class="dark" hidden>Connect to the robot</button>
+    <p class="note">The camera picture and the colours of your clothes stay in this page, on this phone. Nothing is saved or sent, and both are gone when you close the page. Finding bodies is done by Google MediaPipe, Apache 2.0 licence.</p>
+  </div>
+</section>
+<video id="video" playsinline muted hidden></video>
+<script type="module" src="app.js"></script>
+<script>
+addEventListener('load', function () { setTimeout(function () {
+  if (document.body.dataset.ready) return;
+  document.getElementById('word').textContent = 'Not loaded';
+  document.getElementById('why').textContent = 'This page did not load fully. Check the internet, then reload it.';
+}, 5000); });
+</script>
+</body>
+</html>
